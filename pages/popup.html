@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DownloadFlow</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0b0f; --surface: #111318; --card: #161820;
+      --border: #1e2130; --border2: #252840;
+      --accent: #4f6ef7; --green: #22c55e; --red: #ef4444; --yellow: #f59e0b;
+      --text: #e8eaf6; --muted: #636880; --muted2: #8890b0;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-mono); font-size: 12px;
+      width: 300px; min-height: 200px;
+    }
+    header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      font-family: var(--font-head); font-weight: 800; font-size: 15px;
+      background: linear-gradient(135deg, #4f6ef7, #7c3aed);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .open-btn {
+      background: var(--accent); border: none; border-radius: 5px;
+      color: #fff; font-family: var(--font-mono); font-size: 10px;
+      padding: 4px 10px; cursor: pointer;
+    }
+    .panel-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--muted2);
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 4px 8px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .panel-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .section { padding: 12px 16px; }
+    .sec-title {
+      font-family: var(--font-head); font-size: 9px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    .add-form input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text);
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 6px 10px; outline: none; margin-bottom: 6px;
+    }
+    .add-form input::placeholder { color: var(--muted); }
+    .add-form input:focus { border-color: var(--accent); }
+    .add-btn {
+      width: 100%; background: var(--accent); border: none;
+      border-radius: 5px; color: #fff;
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 6px; cursor: pointer;
+    }
+    .add-btn:hover { background: #6070ff; }
+    .recent-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 0; border-bottom: 1px solid var(--border);
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot.complete { background: var(--green); }
+    .dot.in_progress { background: var(--accent); }
+    .dot.interrupted { background: var(--red); }
+    .dot.paused { background: var(--yellow); }
+    .r-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+    .r-size { font-size: 10px; color: var(--muted); }
+    .toast {
+      background: var(--green); color: #fff; font-size: 11px;
+      padding: 6px 16px; text-align: center;
+      display: none;
+    }
+    .toast.show { display: block; }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">DownloadFlow</div>
+    <div style="display:flex;gap:5px;align-items:center">
+      <button class="panel-btn" id="openPanel">⬡ Panel</button>
+      <button class="open-btn" id="openPage">Open full view →</button>
+    </div>
+  </header>
+
+  <div class="section">
+    <div class="sec-title">Quick Add to Queue</div>
+    <div class="add-form">
+      <input type="url" id="popUrl" placeholder="Paste URL to queue…" />
+      <button class="add-btn" id="popAdd">+ Add to Queue</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">✓ Added to queue!</div>
+
+  <div class="section">
+    <div class="sec-title">Recent</div>
+    <div id="recentList"><div style="color:var(--muted);font-size:11px">Loading…</div></div>
+  </div>
+
+  <script src="../scripts/popup.js"></script>
+</body>
+</html>

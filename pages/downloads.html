@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DownloadFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Variables ── */
+    :root {
+      --bg:       #0a0b0f;
+      --surface:  #111318;
+      --card:     #161820;
+      --border:   #1e2130;
+      --border2:  #252840;
+      --accent:   #4f6ef7;
+      --accent2:  #7c3aed;
+      --green:    #22c55e;
+      --red:      #ef4444;
+      --yellow:   #f59e0b;
+      --text:     #e8eaf6;
+      --muted:    #636880;
+      --muted2:   #8890b0;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ── Layout ── */
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ── Header ── */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex; align-items: center; gap: 24px;
+      height: 56px;
+    }
+
+    .logo {
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+
+    .logo span {
+      -webkit-text-fill-color: var(--muted);
+      font-weight: 400;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      letter-spacing: 0;
+      margin-left: 8px;
+    }
+
+    .header-search {
+      flex: 1;
+      max-width: 340px;
+      position: relative;
+    }
+
+    .header-search input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 12px 7px 32px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .header-search input:focus { border-color: var(--accent); }
+    .header-search input::placeholder { color: var(--muted); }
+
+    .search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); pointer-events: none;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+    .tab-bar {
+      display: flex; gap: 2px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .tab-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-family: var(--font-mono); font-size: 11px;
+      padding: 4px 10px; border-radius: 4px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+    }
+    .tab-btn:hover:not(.active) { color: var(--muted2); }
+
+    .pill-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--accent);
+      color: #fff; font-size: 9px; font-weight: 500;
+      border-radius: 8px; padding: 1px 5px; margin-left: 4px;
+      min-width: 16px;
+    }
+
+    .btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--muted2);
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 5px 10px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border2); color: var(--text); }
+    .btn.primary {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover { background: #6070ff; }
+    .btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Main content ── */
+    main {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 0;
+      flex: 1;
+    }
+
+    /* ── Downloads panel ── */
+    .downloads-panel {
+      padding: 24px 32px;
+      border-right: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-family: var(--font-head);
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-chip {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; color: var(--muted2);
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 3px 10px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-chip.active {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff;
+    }
+    .filter-chip:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+
+    /* ── Download list ── */
+    .downloads-list {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .download-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      transition: border-color 0.15s, transform 0.1s;
+      animation: slideIn 0.2s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .download-card:hover { border-color: var(--border2); }
+    .download-card.complete { border-left: 2px solid var(--green); }
+    .download-card.in_progress { border-left: 2px solid var(--accent); }
+    .download-card.interrupted { border-left: 2px solid var(--red); }
+    .download-card.paused { border-left: 2px solid var(--yellow); }
+
+    .file-icon {
+      width: 36px; height: 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .dl-info { min-width: 0; }
+
+    .dl-name {
+      font-family: var(--font-mono);
+      font-size: 12px; font-weight: 500;
+      color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .dl-meta {
+      font-size: 10px; color: var(--muted);
+      display: flex; gap: 10px; align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .dl-status-tag {
+      font-size: 9px; font-weight: 500; letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 1px 6px; border-radius: 3px;
+    }
+    .status-complete { background: rgba(34,197,94,0.12); color: var(--green); }
+    .status-in_progress { background: rgba(79,110,247,0.12); color: var(--accent); }
+    .status-interrupted { background: rgba(239,68,68,0.12); color: var(--red); }
+    .status-paused { background: rgba(245,158,11,0.12); color: var(--yellow); }
+    .status-queued { background: rgba(99,104,128,0.18); color: var(--muted2); }
+
+    .dl-queue-label {
+      font-size: 9px; color: var(--muted);
+      background: var(--border); padding: 1px 5px; border-radius: 3px;
+    }
+
+    .download-card.queued {
+      border-left: 2px solid var(--muted);
+      opacity: 0.82;
+    }
+
+    .dl-eta {
+      color: var(--muted2);
+      font-size: 10px;
+    }
+
+    .progress-bar {
+      height: 3px; background: var(--border);
+      border-radius: 2px; overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    .dl-speed {
+      font-size: 10px; color: var(--muted2);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .dl-speed-val {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .dl-actions {
+      display: flex; gap: 4px; flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--muted);
+      width: 26px; height: 26px;
+      cursor: pointer; font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--border2); color: var(--text); }
+    .icon-btn.danger:hover { border-color: var(--red); color: var(--red); }
+    .icon-btn.success:hover { border-color: var(--green); color: var(--green); }
+
+    .empty-state {
+      text-align: center; padding: 80px 20px;
+      color: var(--muted);
+    }
+    .empty-state .big { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 12px; line-height: 1.6; }
+
+    /* ── Queue manager (named queue tabs) ── */
+    .queue-manager { margin-bottom: 12px; }
+    .queue-manager-top {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+    }
+    .queue-tabs {
+      display: flex; gap: 4px; overflow-x: auto; flex: 1;
+      scrollbar-width: none;
+    }
+    .queue-tabs::-webkit-scrollbar { display: none; }
+    .queue-tab {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--muted2);
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 4px 9px; cursor: pointer; white-space: nowrap;
+      display: flex; align-items: center; gap: 5px;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .queue-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .queue-tab.paused { border-style: dashed; opacity: 0.75; }
+    .queue-tab .q-count {
+      background: rgba(255,255,255,0.18); border-radius: 8px;
+      padding: 0 4px; font-size: 9px; min-width: 14px; text-align: center;
+    }
+    .q-add-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--muted2);
+      width: 26px; height: 26px; cursor: pointer; font-size: 16px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all 0.15s;
+    }
+    .q-add-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .queue-toolbar {
+      display: flex; gap: 5px; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 10px; margin-bottom: 12px;
+      min-height: 38px;
+    }
+    .queue-toolbar-name {
+      font-family: var(--font-head); font-size: 11px; font-weight: 600;
+      color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .q-badge {
+      font-size: 9px; padding: 2px 6px; border-radius: 3px;
+      font-family: var(--font-mono); letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .q-badge.running { background: rgba(79,110,247,0.15); color: var(--accent); }
+    .q-badge.paused  { background: rgba(245,158,11,0.15);  color: var(--yellow); }
+    .queue-selector {
+      flex: 1; min-width: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: 11px;
+      padding: 5px 7px; border-radius: 5px; outline: none; cursor: pointer;
+    }
+    .queue-selector:focus { border-color: var(--accent); }
+    .queue-item .q-label {
+      font-size: 9px; color: var(--muted2); padding: 1px 5px;
+      background: var(--border); border-radius: 3px; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* ── Queue panel ── */
+    .queue-panel {
+      padding: 24px 20px;
+      background: var(--surface);
+    }
+
+    .queue-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .queue-title {
+      font-family: var(--font-head);
+      font-weight: 700; font-size: 14px;
+      color: var(--text);
+    }
+
+    /* ── Add to Queue form ── */
+    .add-queue-form {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .aq-url-wrap { position: relative; margin-bottom: 8px; }
+
+    .add-queue-form textarea {
+      width: 100%; resize: vertical; min-height: 60px; max-height: 140px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text);
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 7px 10px; outline: none;
+      transition: border-color 0.15s;
+      line-height: 1.6;
+    }
+    .add-queue-form textarea:focus { border-color: var(--accent); }
+    .add-queue-form textarea::placeholder { color: var(--muted); }
+    .add-queue-form textarea.has-error  { border-color: var(--red); }
+    .add-queue-form textarea.has-valid  { border-color: var(--green); }
+
+    .url-hint {
+      font-size: 10px; margin-top: 3px; min-height: 14px;
+      font-family: var(--font-mono);
+    }
+    .url-hint.ok  { color: var(--green); }
+    .url-hint.err { color: var(--red); }
+
+    .add-queue-form input {
+      width: 100%;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text);
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 7px 10px; outline: none;
+      margin-bottom: 8px;
+      transition: border-color 0.15s;
+    }
+    .add-queue-form input:focus { border-color: var(--accent); }
+    .add-queue-form input::placeholder { color: var(--muted); }
+
+    .add-queue-form .row {
+      display: flex; gap: 6px;
+    }
+
+    /* ── Queue items ── */
+    .queue-list {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .queue-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex; align-items: center; gap: 8px;
+      cursor: grab;
+      transition: border-color 0.15s, transform 0.1s;
+      animation: slideIn 0.2s ease;
+    }
+    .queue-item:hover { border-color: var(--border2); }
+    .queue-item.dragging {
+      opacity: 0.5; border-color: var(--accent);
+      transform: scale(0.98);
+    }
+    .queue-item.drag-over { border-color: var(--accent); border-style: dashed; }
+
+    .queue-num {
+      font-size: 10px; color: var(--muted);
+      font-family: var(--font-mono); min-width: 16px;
+      text-align: center;
+    }
+
+    .queue-info { flex: 1; min-width: 0; }
+    .queue-url {
+      font-size: 10px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .queue-fname {
+      font-size: 9px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .queue-remove {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 13px;
+      width: 20px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px;
+      transition: color 0.15s;
+    }
+    .queue-remove:hover { color: var(--red); }
+
+    .queue-top {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 12px; font-weight: 700;
+      width: 20px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px;
+      transition: color 0.15s;
+    }
+    .queue-top:hover { color: var(--accent); }
+
+    /* Active (downloading now) queue item */
+    .queue-item.active-item {
+      border-color: var(--accent);
+      background: rgba(79,110,247,0.07);
+      cursor: default;
+    }
+    .queue-item.active-item .queue-num {
+      color: var(--accent);
+    }
+    .active-item-meta {
+      display: flex; gap: 5px; align-items: center; margin-top: 2px; flex-wrap: wrap;
+    }
+    .active-badge {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px;
+      background: rgba(79,110,247,0.15); color: var(--accent);
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .active-pct {
+      font-size: 9px; color: var(--muted2);
+    }
+    .queue-progress {
+      height: 2px; background: var(--border); border-radius: 1px; overflow: hidden;
+      margin-top: 4px;
+    }
+    .queue-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 1px;
+      transition: width 0.5s ease;
+    }
+
+    .queue-empty {
+      text-align: center; padding: 30px 10px;
+      color: var(--muted); font-size: 11px;
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px; margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 6px; padding: 10px 12px;
+    }
+    .stat-val {
+      font-family: var(--font-head);
+      font-weight: 700; font-size: 18px;
+      color: var(--text);
+      line-height: 1;
+    }
+    .stat-label { font-size: 9px; color: var(--muted); margin-top: 3px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    /* ── Settings dropdown ── */
+    .settings-panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px;
+      margin-bottom: 16px;
+    }
+    .settings-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .settings-row:last-child { margin-bottom: 0; }
+    .settings-label { font-size: 11px; color: var(--muted2); }
+
+    .toggle {
+      width: 32px; height: 18px;
+      background: var(--border2); border-radius: 9px;
+      cursor: pointer; position: relative;
+      transition: background 0.2s;
+      border: none;
+      flex-shrink: 0;
+    }
+    .toggle::after {
+      content: ''; position: absolute;
+      width: 12px; height: 12px;
+      border-radius: 50%; background: #fff;
+      top: 3px; left: 3px;
+      transition: left 0.2s;
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle.on::after { left: 17px; }
+
+    select.mini {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: 11px;
+      padding: 3px 6px; border-radius: 4px; outline: none; cursor: pointer;
+    }
+
+    /* ── Tooltip ── */
+    [data-tip] { position: relative; }
+    [data-tip]::after {
+      content: attr(data-tip);
+      position: absolute; bottom: calc(100% + 5px); left: 50%;
+      transform: translateX(-50%);
+      background: #1e2130; border: 1px solid var(--border2);
+      color: var(--text); font-size: 10px;
+      padding: 3px 7px; border-radius: 4px;
+      white-space: nowrap; pointer-events: none;
+      opacity: 0; transition: opacity 0.15s;
+      z-index: 100;
+    }
+    [data-tip]:hover::after { opacity: 1; }
+
+    /* ── Custom context menu ── */
+    .ctx-menu {
+      position: fixed;
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 5px;
+      min-width: 200px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+      z-index: 9999;
+      display: none;
+    }
+    .ctx-menu.visible { display: block; animation: ctxIn 0.1s ease; }
+    @keyframes ctxIn {
+      from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+      to   { opacity: 1; transform: scale(1)    translateY(0); }
+    }
+    .ctx-label {
+      font-size: 9px; font-weight: 600; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      padding: 5px 10px 3px; font-family: var(--font-head);
+    }
+    .ctx-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 10px; border-radius: 5px;
+      font-family: var(--font-mono); font-size: 11px;
+      color: var(--muted2); cursor: pointer;
+      transition: background 0.1s, color 0.1s;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .ctx-item:hover  { background: var(--border); color: var(--text); }
+    .ctx-item.accent:hover { background: rgba(79,110,247,0.15); color: var(--accent); }
+    .ctx-item.danger:hover { background: rgba(239,68,68,0.12);  color: var(--red); }
+    .ctx-item .ctx-icon { font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; }
+    .ctx-divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .ctx-submenu { position: relative; }
+    .ctx-submenu > .ctx-item::after {
+      content: '›'; margin-left: auto; font-size: 16px; color: var(--muted);
+    }
+    .ctx-submenu-list {
+      position: absolute; left: calc(100% + 4px); top: 0;
+      background: var(--card); border: 1px solid var(--border2);
+      border-radius: 8px; padding: 5px; min-width: 170px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      display: none; z-index: 10000;
+    }
+    .ctx-submenu:hover .ctx-submenu-list { display: block; }
+
+    /* ── Queue color dot ── */
+    .q-color-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      display: inline-block; flex-shrink: 0;
+    }
+    .queue-tab .q-color-dot { box-shadow: 0 0 4px currentColor; }
+
+    /* ── Priority badges ── */
+    .priority-badge {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px;
+      font-family: var(--font-mono); letter-spacing: 0.3px; text-transform: uppercase;
+      font-weight: 600; flex-shrink: 0;
+    }
+    .priority-badge.high   { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .priority-badge.urgent { background: rgba(239,68,68,0.15);  color: var(--red); }
+
+    /* ── Color swatches ── */
+    .swatch-row {
+      display: flex; gap: 5px; align-items: center; margin-top: 6px; flex-wrap: wrap;
+    }
+    .q-swatch {
+      width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .q-swatch:hover   { transform: scale(1.15); }
+    .q-swatch.selected { border-color: var(--text); }
+    .swatch-label { font-size: 10px; color: var(--muted); }
+
+    /* ── Workspace badge on download cards ── */
+    .workspace-badge {
+      font-size: 9px; padding: 1px 6px; border-radius: 3px;
+      font-family: var(--font-mono); letter-spacing: 0.3px;
+      opacity: 0.85;
+    }
+
+    /* ── Workspace filter bar (above downloads list) ── */
+    .workspace-filter-bar {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .workspace-filter-bar label { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+    .workspace-filter-bar select {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: 11px;
+      padding: 4px 7px; border-radius: 5px; outline: none; cursor: pointer; flex: 1;
+    }
+    .workspace-filter-bar select:focus { border-color: var(--accent); }
+
+    /* ── Rules section ── */
+    .rules-section {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; margin-bottom: 12px;
+    }
+    .rules-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .rules-title {
+      font-family: var(--font-head); font-size: 11px; font-weight: 600;
+      color: var(--text);
+    }
+    .rule-item {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; padding: 7px 9px; margin-bottom: 5px;
+      font-size: 10px; font-family: var(--font-mono);
+    }
+    .rule-item:last-child { margin-bottom: 0; }
+    .rule-match { color: var(--muted2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rule-match strong { color: var(--text); }
+    .rule-arrow { color: var(--muted); }
+    .rule-target { color: var(--accent); flex-shrink: 0; }
+    .rule-delete {
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      font-size: 12px; width: 18px; height: 18px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 3px; flex-shrink: 0; transition: color 0.15s;
+    }
+    .rule-delete:hover { color: var(--red); }
+    .rules-empty { font-size: 10px; color: var(--muted); text-align: center; padding: 8px 0; }
+    .rule-form {
+      display: flex; flex-direction: column; gap: 5px; margin-top: 8px;
+    }
+    .rule-form input, .rule-form select {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: 10px;
+      padding: 5px 7px; border-radius: 4px; outline: none;
+    }
+    .rule-form input:focus, .rule-form select:focus { border-color: var(--accent); }
+    .rule-form input::placeholder { color: var(--muted); }
+    .rule-form-row { display: flex; gap: 5px; }
+    .rule-form-row > * { flex: 1; }
+
+    /* ── Side panel button in popup-style links ── */
+    .queue-item .priority-badge { margin-left: auto; margin-right: 4px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── Custom context menu ── -->
+<div id="ctxMenu" class="ctx-menu">
+  <div class="ctx-label" id="ctxTitle">Download</div>
+  <div class="ctx-submenu">
+    <button class="ctx-item accent"><span class="ctx-icon">＋</span>Add to Queue</button>
+    <div class="ctx-submenu-list" id="ctxQueueList"><!-- filled by JS --></div>
+  </div>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item" id="ctxOpen"><span class="ctx-icon">📂</span>Open file</button>
+  <button class="ctx-item" id="ctxShow"><span class="ctx-icon">🗂</span>Show in folder</button>
+  <button class="ctx-item" id="ctxCopyUrl"><span class="ctx-icon">🔗</span>Copy URL</button>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item" id="ctxPause"><span class="ctx-icon">⏸</span>Pause</button>
+  <button class="ctx-item" id="ctxResume"><span class="ctx-icon">▶</span>Resume</button>
+  <button class="ctx-item" id="ctxCancel"><span class="ctx-icon">✕</span>Cancel</button>
+  <button class="ctx-item" id="ctxRetry"><span class="ctx-icon">↩</span>Retry</button>
+  <div class="ctx-divider"></div>
+  <button class="ctx-item danger" id="ctxErase"><span class="ctx-icon">🗑</span>Remove from list</button>
+</div>
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="logo">DownloadFlow<span>v1.0</span></div>
+
+    <div class="header-search">
+      <svg class="search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input id="searchInput" type="text" placeholder="Filter downloads..." />
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="all">All</button>
+      <button class="tab-btn" data-tab="in_progress">Active <span class="pill-count" id="activeCount">0</span></button>
+      <button class="tab-btn" data-tab="complete">Done</button>
+      <button class="tab-btn" data-tab="interrupted">Failed</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn danger" id="clearAllBtn">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        Clear history
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Main ── -->
+  <main>
+
+    <!-- Left: Downloads list -->
+    <div class="downloads-panel">
+      <div class="section-label">Downloads</div>
+
+      <!-- Workspace filter -->
+      <div class="workspace-filter-bar" id="workspaceFilterBar">
+        <label>Workspace</label>
+        <select id="workspaceFilter">
+          <option value="all">All files</option>
+          <!-- populated by JS -->
+        </select>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-chip active" data-filter="all">All types</button>
+        <button class="filter-chip" data-filter="video">📹 Video</button>
+        <button class="filter-chip" data-filter="image">🖼 Image</button>
+        <button class="filter-chip" data-filter="audio">🎵 Audio</button>
+        <button class="filter-chip" data-filter="archive">📦 Archive</button>
+        <button class="filter-chip" data-filter="doc">📄 Docs</button>
+        <button class="filter-chip" data-filter="other">📎 Other</button>
+      </div>
+
+      <div class="downloads-list" id="downloadsList">
+        <div class="empty-state">
+          <div class="big">⬇️</div>
+          <p>No downloads yet.<br/>Files you download will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Queue + settings -->
+    <div class="queue-panel">
+
+      <!-- Stats -->
+      <div class="stats-bar" id="statsBar">
+        <div class="stat-card">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statActive">0</div>
+          <div class="stat-label">Active</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statQueued">0</div>
+          <div class="stat-label">Queued</div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="settings-panel">
+        <div class="settings-row">
+          <span class="settings-label">Auto-start queue</span>
+          <button class="toggle on" id="autoStartToggle"></button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Concurrent downloads</span>
+          <select class="mini" id="concurrentSelect">
+            <option value="1">1 at a time</option>
+            <option value="2">2 at a time</option>
+            <option value="3">3 at a time</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Max per domain</span>
+          <select class="mini" id="maxPerDomainSelect">
+            <option value="0">Unlimited</option>
+            <option value="1">1 per domain</option>
+            <option value="2">2 per domain</option>
+            <option value="3">3 per domain</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Notifications</span>
+          <button class="toggle on" id="notifyToggle"></button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Multi-thread speed boost</span>
+          <button class="toggle" id="multiThreadToggle"></button>
+        </div>
+        <div class="settings-row" id="threadCountRow" style="display:none">
+          <span class="settings-label">Threads per download</span>
+          <select class="mini" id="threadCountSelect">
+            <option value="2">2 threads</option>
+            <option value="4" selected>4 threads</option>
+            <option value="6">6 threads</option>
+            <option value="8">8 threads</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Hide Chrome download shelf</span>
+          <button class="toggle" id="hideShelfToggle"></button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Auto-intercept all downloads</span>
+          <button class="toggle on" id="interceptAllToggle"></button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Auto-delete empty queues</span>
+          <button class="toggle" id="autoDeleteQueuesToggle"></button>
+        </div>
+      </div>
+
+      <!-- Named Queue Manager -->
+      <div class="queue-manager">
+        <div class="queue-manager-top">
+          <div class="queue-tabs" id="queueTabs"><!-- rendered by JS --></div>
+          <button class="q-add-btn" id="addQueueBtn" data-tip="New queue">＋</button>
+        </div>
+        <div class="queue-toolbar" id="queueToolbar">
+          <span class="queue-toolbar-name">All Queues</span>
+        </div>
+      </div>
+
+      <!-- Add to queue form -->
+      <div class="add-queue-form">
+        <div class="aq-url-wrap">
+          <textarea id="queueUrl"
+            placeholder="Paste one or more URLs (one per line)&#10;https://example.com/file.zip&#10;https://example.com/video.mp4"
+            rows="3" spellcheck="false"></textarea>
+          <div id="urlValidHint" class="url-hint"></div>
+        </div>
+        <input type="text" id="queueFilename" placeholder="Custom filename — only for single URL (optional)" />
+        <div class="row" style="gap:6px;align-items:center">
+          <select id="queueSelector" class="queue-selector"><!-- populated by JS --></select>
+          <select class="mini" id="prioritySelect" style="flex-shrink:0">
+            <option value="0">Normal</option>
+            <option value="1">🟡 High</option>
+            <option value="2">🔴 Urgent</option>
+          </select>
+          <button class="btn primary" id="addToQueueBtn">+ Add</button>
+        </div>
+      </div>
+
+      <div class="queue-list" id="queueList">
+        <div class="queue-empty" id="queueEmpty">Queue is empty — add URLs above or right-click any link</div>
+      </div>
+
+      <!-- Rule Engine -->
+      <div class="rules-section" id="rulesSection">
+        <div class="rules-header">
+          <span class="rules-title">⚙️ Auto-routing rules</span>
+          <button class="btn" id="addRuleBtn" style="font-size:10px;padding:3px 8px">➕ Rule</button>
+        </div>
+        <div id="rulesList"><div class="rules-empty">No rules yet — downloads go to Default</div></div>
+        <div class="rule-form" id="ruleForm" style="display:none">
+          <div class="rule-form-row">
+            <input type="text" id="ruleFormDomain" placeholder="domain (e.g. example.com)" />
+            <input type="text" id="ruleFormExt" placeholder="ext (e.g. mp4)" />
+          </div>
+          <div class="rule-form-row">
+            <select id="ruleFormQueue"><!-- populated by JS --></select>
+            <select id="ruleFormPriority">
+              <option value="0">Normal priority</option>
+              <option value="1">High priority</option>
+              <option value="2">Urgent priority</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:5px;justify-content:flex-end">
+            <button class="btn" id="ruleFormCancel">Cancel</button>
+            <button class="btn primary" id="ruleFormSave">Save rule</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+</div>
+<script src="../scripts/downloads-page.js"></script>
+</body>
+</html>

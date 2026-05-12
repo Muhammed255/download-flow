@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "DownloadFlow — Custom Downloads Manager",
+  "version": "1.0.0",
+  "description": "A beautifully redesigned downloads page with queue management and auto-start.",
+  "permissions": [
+    "downloads",
+    "downloads.ui",
+    "storage",
+    "notifications",
+    "contextMenus",
+    "tabs",
+    "alarms",
+    "sidePanel",
+    "offscreen"
+  ],
+  "background": {
+    "service_worker": "scripts/background.js"
+  },
+  "action": {
+    "default_popup": "pages/popup.html",
+    "default_title": "DownloadFlow"
+  },
+  "side_panel": {
+    "default_path": "pages/sidepanel.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

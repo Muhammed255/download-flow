@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DownloadFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Variables ── */
+    :root {
+      --bg:        #0a0b0f;
+      --surface:   #111318;
+      --card:      #161820;
+      --border:    #1e2130;
+      --border2:   #252840;
+      --accent:    #4f6ef7;
+      --accent2:   #7c3aed;
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --yellow:    #f59e0b;
+      --text:      #e8eaf6;
+      --muted:     #636880;
+      --muted2:    #8890b0;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* ── Layout ── */
+    .panel { display: flex; flex-direction: column; height: 100vh; }
+
+    /* ── Header ── */
+    .sp-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .sp-logo {
+      font-family: var(--font-head);
+      font-weight: 800; font-size: 15px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sp-open-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--muted2);
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 3px 8px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sp-open-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Stats ── */
+    .sp-stats {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px; padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sp-stat { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; }
+    .sp-stat-val { font-family: var(--font-head); font-weight: 700; font-size: 16px; color: var(--text); line-height: 1; }
+    .sp-stat-label { font-size: 9px; color: var(--muted); margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    /* ── Scrollable body ── */
+    .sp-body { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* ── Section label ── */
+    .sp-label {
+      font-family: var(--font-head); font-size: 9px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+    }
+    .sp-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Queue tabs ── */
+    .sp-queue-tabs {
+      display: flex; gap: 3px; overflow-x: auto; flex-wrap: nowrap;
+      scrollbar-width: none; margin-bottom: 6px;
+    }
+    .sp-queue-tabs::-webkit-scrollbar { display: none; }
+    .sp-qtab {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--muted2);
+      font-family: var(--font-mono); font-size: 9px;
+      padding: 3px 7px; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .sp-qtab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .sp-qtab.paused { border-style: dashed; opacity: 0.7; }
+    .sp-qtab .qcnt { font-size: 9px; opacity: 0.8; }
+    .q-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Queue list ── */
+    .sp-queue-list { display: flex; flex-direction: column; gap: 4px; }
+
+    .sp-qitem {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 5px; padding: 7px 9px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sp-qitem.active-q { border-color: var(--accent); background: rgba(79,110,247,0.07); }
+    .sp-qnum { font-size: 9px; color: var(--muted); min-width: 12px; text-align: center; }
+    .sp-qinfo { flex: 1; min-width: 0; }
+    .sp-qurl { font-size: 10px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-qmeta { display: flex; gap: 4px; align-items: center; margin-top: 2px; flex-wrap: wrap; }
+    .sp-active-badge {
+      font-size: 8px; padding: 1px 4px; border-radius: 2px;
+      background: rgba(79,110,247,0.15); color: var(--accent);
+      letter-spacing: 0.3px; text-transform: uppercase;
+    }
+    .sp-pct { font-size: 9px; color: var(--muted2); }
+    .sp-qprog { height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; margin-top: 3px; }
+    .sp-qprog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 1px; transition: width 0.5s ease; }
+    .sp-remove {
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      font-size: 11px; width: 16px; height: 16px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 2px; transition: color 0.15s; flex-shrink: 0;
+    }
+    .sp-remove:hover { color: var(--red); }
+    .sp-priority-badge {
+      font-size: 8px; padding: 1px 4px; border-radius: 2px;
+      font-family: var(--font-mono); text-transform: uppercase; font-weight: 600;
+    }
+    .sp-priority-badge.high   { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .sp-priority-badge.urgent { background: rgba(239,68,68,0.15);  color: var(--red); }
+
+    .sp-queue-empty { font-size: 10px; color: var(--muted); text-align: center; padding: 10px 0; }
+
+    /* ── Add form ── */
+    .sp-add-form { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+    .sp-add-form textarea {
+      width: 100%; resize: vertical; min-height: 48px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 4px; color: var(--text);
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 6px 8px; outline: none; margin-bottom: 6px;
+      transition: border-color 0.15s; line-height: 1.5;
+    }
+    .sp-add-form textarea:focus { border-color: var(--accent); }
+    .sp-add-form textarea::placeholder { color: var(--muted); }
+    .sp-form-row { display: flex; gap: 5px; align-items: center; }
+    .sp-form-row select {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: 10px;
+      padding: 4px 5px; border-radius: 4px; outline: none; cursor: pointer;
+    }
+    .sp-form-row select:focus { border-color: var(--accent); }
+    .sp-add-btn {
+      background: var(--accent); border: none; border-radius: 4px;
+      color: #fff; font-family: var(--font-mono); font-size: 10px;
+      padding: 4px 10px; cursor: pointer;
+      transition: background 0.15s; flex-shrink: 0;
+    }
+    .sp-add-btn:hover { background: #6070ff; }
+
+    /* ── Recent downloads ── */
+    .sp-dl-list { display: flex; flex-direction: column; gap: 4px; }
+    .sp-dl-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 5px; padding: 7px 9px;
+      display: flex; align-items: center; gap: 7px;
+      transition: border-color 0.15s;
+    }
+    .sp-dl-card:hover { border-color: var(--border2); }
+    .sp-dl-card.complete     { border-left: 2px solid var(--green); }
+    .sp-dl-card.in_progress  { border-left: 2px solid var(--accent); }
+    .sp-dl-card.interrupted  { border-left: 2px solid var(--red); }
+    .sp-dl-card.paused       { border-left: 2px solid var(--yellow); }
+    .sp-file-icon { font-size: 14px; flex-shrink: 0; }
+    .sp-dl-info { flex: 1; min-width: 0; }
+    .sp-dl-name { font-size: 10px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sp-dl-meta { font-size: 9px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 1px; }
+    .sp-status-tag { font-size: 8px; padding: 1px 4px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .sp-status-complete    { background: rgba(34,197,94,0.12);  color: var(--green); }
+    .sp-status-in_progress { background: rgba(79,110,247,0.12); color: var(--accent); }
+    .sp-status-interrupted { background: rgba(239,68,68,0.12);  color: var(--red); }
+    .sp-status-paused      { background: rgba(245,158,11,0.12); color: var(--yellow); }
+    .sp-prog-bar { height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; margin-top: 3px; }
+    .sp-prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 1px; transition: width 0.5s ease; }
+    .sp-speed { font-size: 9px; color: var(--muted2); margin-top: 2px; }
+    .sp-speed-val { color: var(--accent); font-weight: 500; }
+
+    .sp-dl-empty { font-size: 10px; color: var(--muted); text-align: center; padding: 16px 0; }
+  </style>
+</head>
+<body>
+<div class="panel">
+
+  <!-- Header -->
+  <div class="sp-header">
+    <span class="sp-logo">DownloadFlow</span>
+    <button class="sp-open-btn" id="openPageBtn">⬡ Full page</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="sp-stats">
+    <div class="sp-stat">
+      <div class="sp-stat-val" id="spStatTotal">0</div>
+      <div class="sp-stat-label">Total</div>
+    </div>
+    <div class="sp-stat">
+      <div class="sp-stat-val" id="spStatActive">0</div>
+      <div class="sp-stat-label">Active</div>
+    </div>
+    <div class="sp-stat">
+      <div class="sp-stat-val" id="spStatQueued">0</div>
+      <div class="sp-stat-label">Queued</div>
+    </div>
+  </div>
+
+  <!-- Scrollable body -->
+  <div class="sp-body">
+
+    <!-- Queue section -->
+    <div>
+      <div class="sp-label">Queue</div>
+      <div class="sp-queue-tabs" id="spQueueTabs"><!-- rendered by JS --></div>
+      <div class="sp-queue-list" id="spQueueList">
+        <div class="sp-queue-empty" id="spQueueEmpty">Queue is empty</div>
+      </div>
+    </div>
+
+    <!-- Add to queue -->
+    <div class="sp-add-form">
+      <textarea id="spUrl" placeholder="Paste URL(s) — one per line" rows="2" spellcheck="false"></textarea>
+      <div class="sp-form-row">
+        <select id="spQueueSel"><!-- populated by JS --></select>
+        <select id="spPrioritySel">
+          <option value="0">Normal</option>
+          <option value="1">🟡 High</option>
+          <option value="2">🔴 Urgent</option>
+        </select>
+        <button class="sp-add-btn" id="spAddBtn">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Recent downloads -->
+    <div>
+      <div class="sp-label">Recent downloads</div>
+      <div class="sp-dl-list" id="spDlList">
+        <div class="sp-dl-empty">No downloads yet</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<script src="../scripts/sidepanel.js"></script>
+</body>
+</html>
